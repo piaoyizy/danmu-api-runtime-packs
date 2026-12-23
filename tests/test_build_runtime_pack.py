@@ -219,6 +219,23 @@ class RuntimePackBuilderTest(unittest.TestCase):
             with self.assertRaisesRegex(PackBuildError, "入口变化"):
                 validate_reviewed_core_imports({"stable": old, "dev": new}, policy)
 
+    def test_v3_imports_do_not_leak_between_cores(self):
+        js, wasm = "@dan-uni/dan-any", "@ani-uni/dan-any"
+        policy = {"approvedPackages": {}, "reviewedCoreImports": {},
+                  "danAnyImportsByMajor": {}, "danAnyV3ImportsByCore": {}}
+        with tempfile.TemporaryDirectory() as tmp:
+            cores = {}
+            for label, subpath in (("stable", "lite/adapters/all"), ("dev", "plugins/ad-offset")):
+                core = cores[label] = Path(tmp) / label
+                core.mkdir()
+                (core / "package.json").write_text(json.dumps({"dependencies": {wasm: "^3.4.2"}}))
+                entry = f"{js}/{subpath}"
+                (core / "main.js").write_text(f"import '{entry}';")
+                policy["danAnyV3ImportsByCore"][label] = {js: [entry], wasm: []}
+            validate_reviewed_core_imports(cores, policy)
+            with self.assertRaisesRegex(PackBuildError, "入口变化"):
+                validate_reviewed_core_imports({"stable": cores["dev"]}, policy)
+
     def test_core_import_policy_rejects_stale_reviewed_entrypoint(self):
         policy = self.minimal_android_policy()
         with tempfile.TemporaryDirectory() as tmp:

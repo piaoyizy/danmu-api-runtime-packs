@@ -88,7 +88,7 @@ const { default: fetch } = await import('node-fetch');
 const { HttpsProxyAgent } = await import('https-proxy-agent');
 // The core imports the separate undici package for its fetch dispatcher.
 const { Agent } = await import('undici');
-const dispatcher = new Agent();
+const dispatcher = new Agent({ connect: { lookup: (_host, _options, cb) => cb(null, '127.0.0.1', 4) } });
 assert.equal(typeof dispatcher.dispatch, 'function');
 await dispatcher.close();
 
@@ -158,7 +158,11 @@ assert.equal(Buffer.from(pako.inflate(pako.deflate(payload))).toString('utf8'), 
 assert.equal(typeof fetch, 'function');
 assert.equal(typeof HttpsProxyAgent, 'function');
 
-console.log('Android runtime feature smoke: OK');
+const liteAdapters = await import('@dan-uni/dan-any/lite/adapters/all');
+assert.equal(typeof liteAdapters.detectLiteSync, 'function');
+assert.equal(typeof liteAdapters.importLiteSync, 'function');
+await import('@dan-uni/dan-any/lite/all');
+await import('@ani-uni/dan-any/lite/all');
 
 const { adapterCatalog } = await import('@dan-uni/dan-any/adapters/catalog');
 assert.ok(adapterCatalog.some(entry => entry.npmPath === 'adapters/generic/ass'));

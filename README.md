@@ -27,15 +27,15 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 `runtime/android-runtime-policy.json` 则固定经过人工确认的 Android 包集合、
 版本绑定裁剪规则、核心依赖豁免路径、关键文件和体积预算。当前直接依赖如下：
 
-- `@ani-uni/dan-any` 3.4.2（WASM）
-- `@dan-uni/dan-any` 3.4.2（JS）
+- `@ani-uni/dan-any` 3.6.6（WASM）
+- `@dan-uni/dan-any` 3.6.6（JS）
 - `@dan-uni/dan-any-ext-ass`
 - `brotli`
 - `https-proxy-agent`
 - `node-fetch`
 - `opencc-js`
 - `pako`
-- `undici` 6.29.2（核心动态加载 `Agent`，为原生 fetch 指定连接方式）
+- `undici` 7.30.5（核心动态加载 `Agent`，为原生 fetch 指定连接方式）
 
 发布工作流会同时检查 App 和以下两个核心的 `main` 分支：
 
@@ -53,7 +53,10 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 新版核心可调用 v3 的 WASM 和 JS 实现。旧版核心继续使用 ASS 扩展目录下的
 `@dan-uni/dan-any@2.3.9`。构建器仅为旧核心使用的 `adapters` 与
 `core/main/pure` 两个入口生成转发模块，使其与旧 ASS 扩展共用同一个 UniDB。
-依赖检查会分别核对两个核心的导入路径，拒绝未审核的入口。
+稳定版和开发版分别使用 `danAnyV3ImportsByCore` 中的入口清单。稳定版 1.22.5 使用
+Lite 和 Full，开发版 1.22.4 的 ad-offset 调用由兼容模块转给 timeline。
+开发版声明 undici ^6.29.2，但公共包使用 7.30.5。该例外限定在已审核的
+1.22.4 http-util.js 文件摘要及动态 Agent 用法，源码变更后需重新审核。
 
 支持 v3 的 App 自带相同的双版本布局。旧 App 在识别到核心声明的 v3 依赖后
 可在线安装新版依赖包。旧 App 组合 PR 时可能缺少核心仓库根目录的 `package.json`，

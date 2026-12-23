@@ -118,6 +118,7 @@ def build_definition_sha256(app_dir: Path | None = None) -> str:
         Path(__file__),
         Path(__file__).with_name("android_runtime_smoke.mjs"),
         Path(__file__).with_name("worker_smoke.mjs"),
+        Path(__file__).with_name("dan_any_compat.mjs"),
     )
     for path in script_paths:
         digest.update(path.name.encode("utf-8"))
@@ -303,7 +304,13 @@ def validate_reviewed_core_imports(
         for label, core_dir in core_dirs.items():
             deps = source_dependencies(read_json(core_dir / "package.json"))
             major = "3" if "@ani-uni/dan-any" in deps else "2"
-            for name, imports in policy["danAnyImportsByMajor"][major].items():
+            if major == "3" and "danAnyV3ImportsByCore" in policy:
+                reviewed = policy["danAnyV3ImportsByCore"].get(label, {})
+                if set(reviewed) != {"@dan-uni/dan-any", "@ani-uni/dan-any"}:
+                    raise PackBuildError(f"{label} 核心缺少完整的 dan-any v3 入口清单")
+            else:
+                reviewed = policy["danAnyImportsByMajor"][major]
+            for name, imports in reviewed.items():
                 actual = collect_core_package_references(core_dir, name)
                 changed = sorted(actual.symmetric_difference(imports))
                 if changed:
@@ -830,11 +837,31 @@ def apply_android_policy(
     transformed_paths: set[str] = set()
     ass_package = "node_modules/@dan-uni/dan-any-ext-ass"
     dan_any = "node_modules/@dan-uni/dan-any"
-    if approved.get(dan_any) in {"3.4.1", "3.4.2"}:
+    if approved.get(dan_any) == "3.6.6":
+        for path in (dan_any, "node_modules/@ani-uni/dan-any"):
+            root = full_inventory[path]["root"]
+            document = full_inventory[path]["package"]
+            exports = document["exports"]
+            if document["version"] != "3.6.6" or exports["."] != "./dist/index.js":
+                raise PackBuildError(f"需要重新审核 timeline 兼容入口：{path}")
+            compat = root / "compat"
+            compat.mkdir()
+            shutil.copyfile(Path(__file__).with_name("dan_any_compat.mjs"), compat / "client.mjs")
+            exports["."] = "./compat/client.mjs"
+            exports["./gen/dan_any/v3/ad_offset_pb.js"] = "./compat/ad_offset_pb.js"
+            (compat / "ad_offset_pb.js").write_text(
+                "export { TimelineConfigSchema as AdOffsetConfigSchema } "
+                "from '../dist/gen/dan_any/v3/timeline_pb.js';\n", encoding="utf-8",
+            )
+            if path == dan_any:
+                exports["./plugins/ad-offset"] = exports["./plugins/timeline"]
+            (root / "package.json").write_bytes(canonical_json_bytes(document) + b"\n")
+            transformed_paths.add(path)
+    if approved.get(dan_any) in {"3.4.1", "3.4.2", "3.6.6"}:
         root = full_inventory[dan_any]["root"]
         document = full_inventory[dan_any]["package"]
         # Match the App bridge. Both imports must share the ASS plug-in's UniDB.
-        (root / "compat").mkdir()
+        (root / "compat").mkdir(exist_ok=True)
         for name in ("adapters", "core/main/pure"):
             key = "./" + name
             if key in document["exports"]:
@@ -917,7 +944,7 @@ def apply_android_policy(
                 )
             target.unlink()
 
-    if approved.get("node_modules/undici") == "6.29.2":
+    if approved.get("node_modules/undici") in {"6.29.2", "7.30.5"}:
         undici = node_modules_dir / "undici"
         shutil.rmtree(undici / "docs")
         shutil.rmtree(undici / "scripts")
@@ -1344,11 +1371,22 @@ def validate_runtime_definition(
                 effective_runtime = {"dependencies": {
                     **dependencies, "@dan-uni/dan-any": runtime_policy["approvedPackages"][legacy]
                 }}
+        # Dev 1.22.4 dynamically imports only Agent({connect: {lookup}}).
+        # Restrict this cross-major exception to the reviewed consumer and lock.
+        if (label == "dev" and core_dependencies.get("undici") == "^6.29.2"
+                and dependencies.get("undici") == "7.30.5"
+                and read_core_version(core_dir) == "1.22.4"
+                and sha256_file(core_dir / "danmu_api/utils/http-util.js")
+                == "028efeb2951f872360fa7f15e3609a1964dc6b889f381ad0d29cb900a9a099aa"
+                and not collect_core_package_references(core_dir, "undici")):
+            excluded_dependencies_for_core = excluded_dependencies | {"undici"}
+        else:
+            excluded_dependencies_for_core = excluded_dependencies
         validate_core_coverage(
             core_package,
             effective_runtime,
             label,
-            excluded_dependencies,
+            excluded_dependencies_for_core,
         )
         if "@dan-uni/dan-any-ext-ass" in source_dependencies(core_package):
             patch_script = core_dir / "scripts/patch-ass.js"

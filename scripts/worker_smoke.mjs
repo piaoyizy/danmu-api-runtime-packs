@@ -14,6 +14,16 @@ if (v3 || deps['@dan-uni/dan-any-ext-ass']) {
     assert.match(data, /^Dialogue: [^,]*,0:00:01\.05,.*ASS smoke/m);
     if (v3) {
       assert.equal(converter.getDanAnyBackend(), backend);
+      if (converter.configureDanAny) {
+        const lite = await converter.convertDanAny(input, 'xml', {}, { mode: 'lite' });
+        assert.match(lite.data, /ASS smoke/);
+      } else {
+        // v1.22.4 calls ad-offset, now implemented by the timeline plugin.
+        const shifted = await converter.importSourceDanAny('dan_any.adapter.ddplay-json', input, {
+          adDurationMs: 500, extractLikes: false,
+        });
+        assert.equal(shifted[0].t, 0.55);
+      }
       const { parseLocalDanmu } = await import('./utils/local-danmu-parser.js');
       const xml = await converter.convertDanAny(input, 'xml');
       const parsed = await parseLocalDanmu(Buffer.from(xml.data), 'test.xml');

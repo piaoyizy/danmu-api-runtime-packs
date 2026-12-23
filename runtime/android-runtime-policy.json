@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "approvedPackages": {
-    "node_modules/@ani-uni/dan-any": "3.4.2",
+    "node_modules/@ani-uni/dan-any": "3.6.6",
     "node_modules/@bokuweb/zstd-wasm": "0.0.27",
     "node_modules/@bufbuild/protobuf": "2.17.0",
-    "node_modules/@dan-uni/dan-any": "3.4.2",
+    "node_modules/@dan-uni/dan-any": "3.6.6",
     "node_modules/@dan-uni/dan-any-ext-ass": "2.2.3",
     "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any": "2.3.9",
     "node_modules/@noble/hashes": "2.2.0",
@@ -31,7 +31,7 @@
     "node_modules/pako": "2.1.0",
     "node_modules/path-expression-matcher": "1.6.2",
     "node_modules/strnum": "2.4.1",
-    "node_modules/undici": "6.29.2",
+    "node_modules/undici": "7.30.5",
     "node_modules/xml-naming": "0.3.0",
     "node_modules/zod": "4.4.3"
   },
@@ -208,12 +208,27 @@
     "undici/index.js",
     "undici/lib/dispatcher/agent.js",
     "undici/lib/core/connect.js",
-    "zod/package.json"
+    "zod/package.json",
+    "@dan-uni/dan-any/compat/client.mjs",
+    "@dan-uni/dan-any/compat/ad_offset_pb.js",
+    "@dan-uni/dan-any/dist/gen/dan_any/v3/timeline_pb.js",
+    "@dan-uni/dan-any/dist/exports/lite/all/index.js",
+    "@ani-uni/dan-any/compat/client.mjs",
+    "@ani-uni/dan-any/compat/ad_offset_pb.js",
+    "@ani-uni/dan-any/dist/gen/dan_any/v3/timeline_pb.js",
+    "@ani-uni/dan-any/dist/exports/lite/all/index.js",
+    "@dan-uni/dan-any/dist/exports/lite/adapters/all/index.js",
+    "@dan-uni/dan-any/dist/exports/lite/plugins/all/index.js",
+    "@dan-uni/dan-any/dist/exports/plugins/timeline/index.js",
+    "@dan-uni/dan-any/dist/exports/lazy/index.js",
+    "@dan-uni/dan-any/dist/runtime.js",
+    "@ani-uni/dan-any/moonbit-dist/lite/dan-any-lite.wasm",
+    "@ani-uni/dan-any/moonbit-dist/lite/dan-any-lite.gc.wasm"
   ],
   "budgets": {
-    "maxArchiveBytes": 8388608,
-    "maxExtractedBytes": 31457280,
-    "maxFileCount": 1350,
+    "maxArchiveBytes": 10485760,
+    "maxExtractedBytes": 37748736,
+    "maxFileCount": 1600,
     "maxPackageCount": 33
   },
   "assCompatibilityPatch": {
@@ -274,8 +289,39 @@
         "@dan-uni/dan-any/core/main/pure"
       ],
       "@ani-uni/dan-any": []
+    }
+  },
+  "danAnyV3ImportsByCore": {
+    "stable": {
+      "@dan-uni/dan-any": [
+        "@dan-uni/dan-any",
+        "@dan-uni/dan-any/adapters/catalog",
+        "@dan-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@dan-uni/dan-any/lazy",
+        "@dan-uni/dan-any/lite",
+        "@dan-uni/dan-any/lite/adapters/all",
+        "@dan-uni/dan-any/lite/adapters/ddplay/json",
+        "@dan-uni/dan-any/lite/all",
+        "@dan-uni/dan-any/lite/plugins/all",
+        "@dan-uni/dan-any/lite/plugins/curation",
+        "@dan-uni/dan-any/lite/plugins/detaolu",
+        "@dan-uni/dan-any/lite/plugins/script-convert",
+        "@dan-uni/dan-any/lite/plugins/timeline",
+        "@dan-uni/dan-any/lite/plugins/transform",
+        "@dan-uni/dan-any/lite/plugins/watermark",
+        "@dan-uni/dan-any/runtime"
+      ],
+      "@ani-uni/dan-any": [
+        "@ani-uni/dan-any",
+        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@ani-uni/dan-any/lite/all"
+      ]
     },
-    "3": {
+    "dev": {
       "@dan-uni/dan-any": [
         "@dan-uni/dan-any",
         "@dan-uni/dan-any/adapters/5dm/json",
