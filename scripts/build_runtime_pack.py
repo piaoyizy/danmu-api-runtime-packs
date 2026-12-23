@@ -116,6 +116,7 @@ def build_definition_sha256(app_dir: Path | None = None) -> str:
     digest = hashlib.sha256()
     script_paths = (
         Path(__file__),
+        Path(__file__).with_name("sync_runtime.py"),
         Path(__file__).with_name("android_runtime_smoke.mjs"),
         Path(__file__).with_name("worker_smoke.mjs"),
         Path(__file__).with_name("dan_any_compat.mjs"),
@@ -837,12 +838,16 @@ def apply_android_policy(
     transformed_paths: set[str] = set()
     ass_package = "node_modules/@dan-uni/dan-any-ext-ass"
     dan_any = "node_modules/@dan-uni/dan-any"
-    if approved.get(dan_any) == "3.6.6":
+    dan_version = approved.get(dan_any, "")
+    timeline = bool(re.fullmatch(r"3\.6\.\d+", dan_version))
+    if dan_version and not timeline and dan_version not in {"3.4.1", "3.4.2"}:
+        raise PackBuildError(f"请复核 dan-any 兼容入口 {dan_version}")
+    if timeline:
         for path in (dan_any, "node_modules/@ani-uni/dan-any"):
             root = full_inventory[path]["root"]
             document = full_inventory[path]["package"]
             exports = document["exports"]
-            if document["version"] != "3.6.6" or exports["."] != "./dist/index.js":
+            if document["version"] != dan_version or exports["."] != "./dist/index.js":
                 raise PackBuildError(f"需要重新审核 timeline 兼容入口：{path}")
             compat = root / "compat"
             compat.mkdir()
@@ -857,7 +862,7 @@ def apply_android_policy(
                 exports["./plugins/ad-offset"] = exports["./plugins/timeline"]
             (root / "package.json").write_bytes(canonical_json_bytes(document) + b"\n")
             transformed_paths.add(path)
-    if approved.get(dan_any) in {"3.4.1", "3.4.2", "3.6.6"}:
+    if timeline or dan_version in {"3.4.1", "3.4.2"}:
         root = full_inventory[dan_any]["root"]
         document = full_inventory[dan_any]["package"]
         # Match the App bridge. Both imports must share the ASS plug-in's UniDB.
@@ -1333,6 +1338,31 @@ def build_manifest(
     }
 
 
+def effective_coverage(label, core_dir, core_package, runtime_package, runtime_policy, excluded_dependencies):
+    dependencies = source_dependencies(runtime_package)
+    effective_runtime = runtime_package
+    core_dependencies = source_dependencies(core_package)
+    if "@dan-uni/dan-any-ext-ass" in core_dependencies and "@ani-uni/dan-any" not in core_dependencies:
+        legacy = "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any"
+        if legacy in runtime_policy["approvedPackages"]:
+            # These are the only two reviewed v2 imports, checked above and in worker smoke.
+            effective_runtime = {"dependencies": {
+                **dependencies, "@dan-uni/dan-any": runtime_policy["approvedPackages"][legacy]
+            }}
+    # Dev 1.22.4 dynamically imports only Agent({connect: {lookup}}).
+    # Restrict this cross-major exception to the reviewed consumer and lock.
+    if (label == "dev" and core_dependencies.get("undici") == "^6.29.2"
+            and dependencies.get("undici") == "7.30.5"
+            and read_core_version(core_dir) == "1.22.4"
+            and sha256_file(core_dir / "danmu_api/utils/http-util.js")
+            == "028efeb2951f872360fa7f15e3609a1964dc6b889f381ad0d29cb900a9a099aa"
+            and not collect_core_package_references(core_dir, "undici")):
+        excluded_dependencies_for_core = excluded_dependencies | {"undici"}
+    else:
+        excluded_dependencies_for_core = excluded_dependencies
+    return effective_runtime, excluded_dependencies_for_core
+
+
 def validate_runtime_definition(
     runtime_dir: Path,
     core_dirs: dict[str, Path],
@@ -1362,26 +1392,9 @@ def validate_runtime_definition(
         core_package = read_json(core_dir / "package.json")
         if not isinstance(core_package, dict):
             raise PackBuildError(f"{label}核心 package.json 格式无效")
-        effective_runtime = runtime_package
-        core_dependencies = source_dependencies(core_package)
-        if "@dan-uni/dan-any-ext-ass" in core_dependencies and "@ani-uni/dan-any" not in core_dependencies:
-            legacy = "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any"
-            if legacy in runtime_policy["approvedPackages"]:
-                # These are the only two reviewed v2 imports, checked above and in worker smoke.
-                effective_runtime = {"dependencies": {
-                    **dependencies, "@dan-uni/dan-any": runtime_policy["approvedPackages"][legacy]
-                }}
-        # Dev 1.22.4 dynamically imports only Agent({connect: {lookup}}).
-        # Restrict this cross-major exception to the reviewed consumer and lock.
-        if (label == "dev" and core_dependencies.get("undici") == "^6.29.2"
-                and dependencies.get("undici") == "7.30.5"
-                and read_core_version(core_dir) == "1.22.4"
-                and sha256_file(core_dir / "danmu_api/utils/http-util.js")
-                == "028efeb2951f872360fa7f15e3609a1964dc6b889f381ad0d29cb900a9a099aa"
-                and not collect_core_package_references(core_dir, "undici")):
-            excluded_dependencies_for_core = excluded_dependencies | {"undici"}
-        else:
-            excluded_dependencies_for_core = excluded_dependencies
+        effective_runtime, excluded_dependencies_for_core = effective_coverage(
+            label, core_dir, core_package, runtime_package, runtime_policy, excluded_dependencies
+        )
         validate_core_coverage(
             core_package,
             effective_runtime,

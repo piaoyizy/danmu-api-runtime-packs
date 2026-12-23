@@ -60,6 +60,12 @@ jobs:
           git clone --depth 1 --branch main https://github.com/huangxd-/danmu_api.git "$RUNNER_TEMP/stable-core"
           git clone --depth 1 --branch main https://github.com/lilixu3/danmu_api.git "$RUNNER_TEMP/dev-core"
 
+      - name: 同步双核心依赖并修复缺包或版本不匹配
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m scripts.sync_runtime "$RUNNER_TEMP/stable-core" "$RUNNER_TEMP/dev-core" 2>&1 | tee "$RUNNER_TEMP/sync.log"
+
       - name: 校验公共依赖是否覆盖两个核心
         shell: bash
         run: |
@@ -113,6 +119,18 @@ jobs:
             echo "serial=$((previous_serial + 1))"
           } >> "$GITHUB_OUTPUT"
 
+      - name: 在执行上游代码前保存依赖定义
+        if: steps.state.outputs.publish == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: runtime-definition
+          path: |
+            runtime/package.json
+            runtime/package-lock.json
+            runtime/android-runtime-policy.json
+          if-no-files-found: error
+          retention-days: 1
+
       - name: 构建并启动测试 node_modules.zip
         if: steps.state.outputs.publish == 'true'
         shell: bash
@@ -156,6 +174,17 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: 报告同步或构建失败
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '依赖未发布，继续使用上一版签名清单。请查看失败步骤及以下同步记录。'
+            echo '~~~text'
+            tail -60 "$RUNNER_TEMP/sync.log" 2>/dev/null || true
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   publish:
     name: 发布与签名
     needs: build
@@ -176,6 +205,25 @@ jobs:
         with:
           name: shared-runtime-dependencies
           path: dist
+
+      - name: 下载构建前保存的依赖定义
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: runtime-definition
+          path: candidate
+
+      - name: 核对待签名清单和依赖定义
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(sha256sum candidate/package-lock.json | cut -d' ' -f1)" = "$(jq -er .runtimeLockSha256 dist/manifest.json)"
+          test "$(sha256sum candidate/android-runtime-policy.json | cut -d' ' -f1)" = "$(jq -er .runtimePolicySha256 dist/manifest.json)"
+          jq -e --slurpfile lock candidate/package-lock.json --slurpfile manifest dist/manifest.json '
+            .dependencies == $lock[0].packages[""].dependencies and
+            .dependencies == $manifest[0].dependencies
+          ' candidate/package.json >/dev/null
+          cp candidate/{package.json,package-lock.json,android-runtime-policy.json} runtime/
 
       - name: 发布不可变的 node_modules.zip
         env:
@@ -245,7 +293,7 @@ jobs:
           cp dist/manifest.sig manifest.sig
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add manifest.json manifest.sig
+          git add manifest.json manifest.sig runtime/package.json runtime/package-lock.json runtime/android-runtime-policy.json
           git diff --cached --check
           if git diff --cached --quiet; then
             echo "签名清单无变化，无需提交。"

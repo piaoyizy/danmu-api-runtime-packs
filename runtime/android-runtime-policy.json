@@ -229,7 +229,7 @@
     "maxArchiveBytes": 10485760,
     "maxExtractedBytes": 37748736,
     "maxFileCount": 1600,
-    "maxPackageCount": 33
+    "maxPackageCount": 40
   },
   "assCompatibilityPatch": {
     "corePatchSha256": "f7baf444ad43910f4d587e9618d51df752b3858cf8e11e0c184fda780bc9063d",
