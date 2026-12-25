@@ -89,14 +89,7 @@
       ]
     }
   },
-  "reviewedCoreImports": {
-    "opencc-js": [
-      "opencc-js/core",
-      "opencc-js/dict/STCharacters",
-      "opencc-js/to/cn",
-      "opencc-js/to/tw"
-    ]
-  },
+  "reviewedCoreImports": {},
   "retainedPackageFiles": {
     "node_modules/opencc-js": {
       "version": "1.4.1",
@@ -304,7 +297,6 @@
         "@dan-uni/dan-any/lite/adapters/all",
         "@dan-uni/dan-any/lite/adapters/ddplay/json",
         "@dan-uni/dan-any/lite/all",
-        "@dan-uni/dan-any/lite/plugins/all",
         "@dan-uni/dan-any/lite/plugins/curation",
         "@dan-uni/dan-any/lite/plugins/detaolu",
         "@dan-uni/dan-any/lite/plugins/script-convert",
@@ -324,52 +316,29 @@
     "dev": {
       "@dan-uni/dan-any": [
         "@dan-uni/dan-any",
-        "@dan-uni/dan-any/adapters/5dm/json",
-        "@dan-uni/dan-any/adapters/aiyifan/json",
-        "@dan-uni/dan-any/adapters/animeko/json",
-        "@dan-uni/dan-any/adapters/animeko/sqlite",
-        "@dan-uni/dan-any/adapters/artplayer/json",
-        "@dan-uni/dan-any/adapters/baha/json",
-        "@dan-uni/dan-any/adapters/bili/json-up",
-        "@dan-uni/dan-any/adapters/bili/pb",
-        "@dan-uni/dan-any/adapters/bili/pb-bstar",
-        "@dan-uni/dan-any/adapters/bili/pb-command",
-        "@dan-uni/dan-any/adapters/bili/xml",
         "@dan-uni/dan-any/adapters/catalog",
-        "@dan-uni/dan-any/adapters/danuni/v2-json",
-        "@dan-uni/dan-any/adapters/danuni/v2-pb",
-        "@dan-uni/dan-any/adapters/danuni/v3-bundle",
-        "@dan-uni/dan-any/adapters/ddplay/json",
-        "@dan-uni/dan-any/adapters/dplayer/json",
-        "@dan-uni/dan-any/adapters/generic/ass",
-        "@dan-uni/dan-any/adapters/generic/delimited",
-        "@dan-uni/dan-any/adapters/hanjutv/json",
-        "@dan-uni/dan-any/adapters/hongguo/json",
-        "@dan-uni/dan-any/adapters/iqiyi/pb",
-        "@dan-uni/dan-any/adapters/iqiyi/xml",
-        "@dan-uni/dan-any/adapters/lanerc/json",
-        "@dan-uni/dan-any/adapters/leshi/json",
-        "@dan-uni/dan-any/adapters/maiduidui/json",
-        "@dan-uni/dan-any/adapters/mgtv/json",
-        "@dan-uni/dan-any/adapters/migu/json",
-        "@dan-uni/dan-any/adapters/renren/json",
-        "@dan-uni/dan-any/adapters/sohu/json",
-        "@dan-uni/dan-any/adapters/tencent/json",
-        "@dan-uni/dan-any/adapters/tencent/pb",
-        "@dan-uni/dan-any/adapters/tucao/xml",
-        "@dan-uni/dan-any/adapters/vod/json",
-        "@dan-uni/dan-any/adapters/xigua/json",
-        "@dan-uni/dan-any/adapters/xigua/pb",
-        "@dan-uni/dan-any/adapters/youku/json",
-        "@dan-uni/dan-any/gen/dan_any/v3/ad_offset_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
         "@dan-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
-        "@dan-uni/dan-any/plugins/ad-offset",
-        "@dan-uni/dan-any/plugins/weight-formula"
+        "@dan-uni/dan-any/lazy",
+        "@dan-uni/dan-any/lite",
+        "@dan-uni/dan-any/lite/adapters/all",
+        "@dan-uni/dan-any/lite/adapters/ddplay/json",
+        "@dan-uni/dan-any/lite/all",
+        "@dan-uni/dan-any/lite/plugins/curation",
+        "@dan-uni/dan-any/lite/plugins/detaolu",
+        "@dan-uni/dan-any/lite/plugins/script-convert",
+        "@dan-uni/dan-any/lite/plugins/timeline",
+        "@dan-uni/dan-any/lite/plugins/transform",
+        "@dan-uni/dan-any/lite/plugins/watermark",
+        "@dan-uni/dan-any/runtime"
       ],
       "@ani-uni/dan-any": [
         "@ani-uni/dan-any",
-        "@ani-uni/dan-any/gen/dan_any/v3/ad_offset_pb.js",
-        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js"
+        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@ani-uni/dan-any/lite/all"
       ]
     }
   }
