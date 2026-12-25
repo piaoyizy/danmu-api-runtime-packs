@@ -178,3 +178,16 @@ for (const client of [await wasm.createClient(), jsClient]) {
   );
   assert.equal(parsed.records.length, 1);
 }
+
+// Exercise the actual Android tree, including lazy paths skipped during startup.
+const { readFileSync } = await import('node:fs');
+const entries = JSON.parse(readFileSync(new URL('./entries.json', import.meta.url), 'utf8'));
+for (const [label, packages] of Object.entries(entries)) {
+  for (const specifier of Object.values(packages).flat()) {
+    try {
+      await import(specifier);
+    } catch (cause) {
+      throw new Error(`${label} 无法加载运行时入口 ${specifier}`, { cause });
+    }
+  }
+}

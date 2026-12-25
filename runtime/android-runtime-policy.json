@@ -286,6 +286,13 @@
   },
   "danAnyV3ImportsByCore": {
     "stable": {
+      "@ani-uni/dan-any": [
+        "@ani-uni/dan-any",
+        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@ani-uni/dan-any/lite/all"
+      ],
       "@dan-uni/dan-any": [
         "@dan-uni/dan-any",
         "@dan-uni/dan-any/adapters/catalog",
@@ -304,16 +311,46 @@
         "@dan-uni/dan-any/lite/plugins/transform",
         "@dan-uni/dan-any/lite/plugins/watermark",
         "@dan-uni/dan-any/runtime"
-      ],
-      "@ani-uni/dan-any": [
-        "@ani-uni/dan-any",
-        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
-        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
-        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
-        "@ani-uni/dan-any/lite/all"
       ]
     },
     "dev": {
+      "@ani-uni/dan-any": [
+        "@ani-uni/dan-any",
+        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@ani-uni/dan-any/lite/all"
+      ],
+      "@dan-uni/dan-any": [
+        "@dan-uni/dan-any",
+        "@dan-uni/dan-any/adapters/catalog",
+        "@dan-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@dan-uni/dan-any/lazy",
+        "@dan-uni/dan-any/lite",
+        "@dan-uni/dan-any/lite/adapters/all",
+        "@dan-uni/dan-any/lite/adapters/ddplay/json",
+        "@dan-uni/dan-any/lite/all",
+        "@dan-uni/dan-any/lite/plugins/curation",
+        "@dan-uni/dan-any/lite/plugins/detaolu",
+        "@dan-uni/dan-any/lite/plugins/script-convert",
+        "@dan-uni/dan-any/lite/plugins/timeline",
+        "@dan-uni/dan-any/lite/plugins/transform",
+        "@dan-uni/dan-any/lite/plugins/watermark",
+        "@dan-uni/dan-any/runtime"
+      ]
+    }
+  },
+  "runtimeImportsByCore": {
+    "stable": {
+      "@ani-uni/dan-any": [
+        "@ani-uni/dan-any",
+        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@ani-uni/dan-any/lite/all"
+      ],
       "@dan-uni/dan-any": [
         "@dan-uni/dan-any",
         "@dan-uni/dan-any/adapters/catalog",
@@ -333,13 +370,70 @@
         "@dan-uni/dan-any/lite/plugins/watermark",
         "@dan-uni/dan-any/runtime"
       ],
+      "brotli": [
+        "brotli/decompress.js"
+      ],
+      "https-proxy-agent": [
+        "https-proxy-agent"
+      ],
+      "node-fetch": [
+        "node-fetch"
+      ],
+      "pako": [
+        "pako"
+      ]
+    },
+    "dev": {
       "@ani-uni/dan-any": [
         "@ani-uni/dan-any",
         "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
         "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
         "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
         "@ani-uni/dan-any/lite/all"
+      ],
+      "@dan-uni/dan-any": [
+        "@dan-uni/dan-any",
+        "@dan-uni/dan-any/adapters/catalog",
+        "@dan-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@dan-uni/dan-any/lazy",
+        "@dan-uni/dan-any/lite",
+        "@dan-uni/dan-any/lite/adapters/all",
+        "@dan-uni/dan-any/lite/adapters/ddplay/json",
+        "@dan-uni/dan-any/lite/all",
+        "@dan-uni/dan-any/lite/plugins/curation",
+        "@dan-uni/dan-any/lite/plugins/detaolu",
+        "@dan-uni/dan-any/lite/plugins/script-convert",
+        "@dan-uni/dan-any/lite/plugins/timeline",
+        "@dan-uni/dan-any/lite/plugins/transform",
+        "@dan-uni/dan-any/lite/plugins/watermark",
+        "@dan-uni/dan-any/runtime"
+      ],
+      "brotli": [
+        "brotli/decompress.js"
+      ],
+      "https-proxy-agent": [
+        "https-proxy-agent"
+      ],
+      "node-fetch": [
+        "node-fetch"
+      ],
+      "pako": [
+        "pako"
       ]
     }
-  }
+  },
+  "runtimeImportPackages": [
+    "@ani-uni/dan-any",
+    "@dan-uni/dan-any",
+    "@dan-uni/dan-any-ext-ass",
+    "brotli",
+    "https-proxy-agent",
+    "node-fetch",
+    "opencc-js",
+    "pako",
+    "undici"
+  ],
+  "autoManagedDependencies": []
 }

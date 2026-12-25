@@ -51,6 +51,8 @@ def inventory(lock, policy):
                 or not entry.get("integrity", "").startswith("sha512-")
                 or any(entry.get(k) for k in ("link", "os", "cpu", "libc", "hasInstallScript"))):
             raise pack.PackBuildError(f"不支持自动同步的锁文件条目 {path}")
+        if path not in policy["approvedPackages"] and path not in policy["excludedPackages"]:
+            raise pack.PackBuildError(f"新增间接依赖路径，请人工复核：{path}")
         if path not in policy["excludedPackages"]:
             approved[path] = entry["version"]
     for key in ("retainedPackageFiles", "removedPackageFiles"):
@@ -64,6 +66,28 @@ def inventory(lock, policy):
 
 def write(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def sync_entries(cores, target, policy):
+    snapshots = {}
+    for label, directory in cores.items():
+        deps = pack.source_dependencies(pack.read_json(directory / "package.json"))
+        entries = pack.scan_runtime_entries(directory, target)
+        snapshots[label] = entries
+        if "@ani-uni/dan-any" in deps:
+            policy["danAnyV3ImportsByCore"][label] = {
+                name: entries.get(name, []) for name in pack.DAN_PAIR
+            }
+        before = policy.get("runtimeImportsByCore", {}).get(label, {})
+        for name in sorted(before.keys() | entries.keys()):
+            old, new = set(before.get(name, [])), set(entries.get(name, []))
+            if old != new:
+                print(f"{label} {name} 新增 {sorted(new-old)} 移除 {sorted(old-new)}")
+    policy["runtimeImportsByCore"] = snapshots
+    policy["runtimeImportPackages"] = sorted(target)
+    # Per-core snapshots replace the old cross-core list for direct packages.
+    for name in target:
+        policy["reviewedCoreImports"].pop(name, None)
 
 
 def sync(root, cores):
@@ -85,7 +109,10 @@ def sync(root, cores):
     # Preserve host and legacy pins even if neither core declares them.
     managed = set(policy.get("autoManagedDependencies", []))
     target = {k: v for k, v in original.items() if k not in managed or k in requirements}
-    pair = ("@ani-uni/dan-any", "@dan-uni/dan-any")
+    unknown = requirements.keys() - original.keys()
+    if unknown:
+        raise pack.PackBuildError(f"新增直接依赖，请人工复核：{sorted(unknown)}")
+    pair = pack.DAN_PAIR
     if all(name in requirements for name in pair):
         common = requirements[pair[0]] | requirements[pair[1]]
         for name in pair:
@@ -94,9 +121,7 @@ def sync(root, cores):
         target[name] = resolve(name, specs, original.get(name))
     if target.get(pair[0]) != target.get(pair[1]):
         raise pack.PackBuildError("dan-any 的 JS 与 WASM 版本不一致，请复核")
-    if target == original:
-        print("双核心已覆盖，保留当前锁文件")
-        return
+    sync_entries(cores, target, policy)
     for name in sorted(original.keys() | target.keys()):
         if target.get(name) != original.get(name):
             print(f"{name}: {original.get(name)} -> {target.get(name)}", flush=True)
@@ -106,12 +131,13 @@ def sync(root, cores):
         stage = Path(tmp)
         write(stage / FILES[0], package)
         shutil.copyfile(root / FILES[1], stage / FILES[1])
-        subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts",
-                        "--no-audit", "--no-fund", "--engine-strict", "--registry=" + REGISTRY],
-                       cwd=stage, check=True, timeout=180)
-        candidate = pack.read_json(stage / FILES[1])
-        pack.validate_lockfile(candidate, target)
-        policy["approvedPackages"] = inventory(candidate, policy)
+        if target != original:
+            subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts",
+                            "--no-audit", "--no-fund", "--engine-strict", "--registry=" + REGISTRY],
+                           cwd=stage, check=True, timeout=180)
+            candidate = pack.read_json(stage / FILES[1])
+            pack.validate_lockfile(candidate, target)
+            policy["approvedPackages"] = inventory(candidate, policy)
         write(stage / FILES[2], policy)
         pack.validate_runtime_definition(stage, cores)
         for file in FILES:

@@ -296,10 +296,31 @@ def validate_excluded_core_dependency_references(
     return excluded_names
 
 
+DAN_PAIR = ("@ani-uni/dan-any", "@dan-uni/dan-any")
+
+
+def scan_runtime_entries(directory, dependencies):
+    entries = {}
+    for name in sorted(dependencies):
+        refs = collect_core_package_references(directory, name)
+        for ref in refs:
+            suffix = ref[len(name):]
+            if suffix and not re.fullmatch(r"(?:/[A-Za-z0-9_@+-][A-Za-z0-9_@.+-]*)+", suffix):
+                raise PackBuildError(f"不支持自动适配的入口：{ref!r}")
+        if refs:
+            entries[name] = sorted(refs)
+    return entries
+
+
 def validate_reviewed_core_imports(
     core_dirs: dict[str, Path],
     policy: dict[str, Any],
 ) -> None:
+    if "runtimeImportsByCore" in policy:
+        for label, directory in core_dirs.items():
+            actual = scan_runtime_entries(directory, policy["runtimeImportPackages"])
+            if actual != policy["runtimeImportsByCore"].get(label):
+                raise PackBuildError(f"{label} 核心入口与同步结果不一致")
     # Both branches can independently move between the reviewed v2 and v3 APIs.
     if "danAnyImportsByMajor" in policy:
         for label, core_dir in core_dirs.items():
@@ -1253,6 +1274,7 @@ def run_worker_smoke(
 
 
 def run_android_runtime_smoke(
+    imports_by_core,
     node_modules_dir: Path,
     node_executable: str = "node",
 ) -> None:
@@ -1262,6 +1284,7 @@ def run_android_runtime_smoke(
     with tempfile.TemporaryDirectory(prefix="danmu-android-runtime-smoke-") as tmp:
         smoke_root = Path(tmp)
         shutil.copy2(smoke_source, smoke_root / smoke_source.name)
+        (smoke_root / "entries.json").write_bytes(canonical_json_bytes(imports_by_core))
         smoke_node_modules = smoke_root / "node_modules"
         try:
             smoke_node_modules.symlink_to(node_modules_dir.resolve(), target_is_directory=True)
@@ -1386,6 +1409,8 @@ def validate_runtime_definition(
         core_dirs,
         runtime_policy,
     )
+    if "runtimeImportsByCore" in runtime_policy and runtime_policy.get("runtimeImportPackages") != sorted(dependencies):
+        raise PackBuildError("入口扫描范围与运行时依赖不一致")
     validate_reviewed_core_imports(core_dirs, runtime_policy)
     core_versions: dict[str, str] = {}
     for label, core_dir in core_dirs.items():
@@ -1476,7 +1501,7 @@ def build_pack(
             policy_report["transformedPackagePaths"],
         )
         if not skip_smoke:
-            run_android_runtime_smoke(android_node_modules, node_executable)
+            run_android_runtime_smoke(runtime_policy["runtimeImportsByCore"], android_node_modules, node_executable)
             for label, core_dir in core_dirs.items():
                 run_worker_smoke(core_dir, android_node_modules, label, node_executable)
                 run_app_host_smoke(
