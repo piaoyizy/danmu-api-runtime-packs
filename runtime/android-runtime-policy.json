@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "approvedPackages": {
-    "node_modules/@ani-uni/dan-any": "3.6.6",
+    "node_modules/@ani-uni/dan-any": "3.6.7",
     "node_modules/@bokuweb/zstd-wasm": "0.0.27",
     "node_modules/@bufbuild/protobuf": "2.17.0",
-    "node_modules/@dan-uni/dan-any": "3.6.6",
+    "node_modules/@dan-uni/dan-any": "3.6.7",
     "node_modules/@dan-uni/dan-any-ext-ass": "2.2.3",
     "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any": "2.3.9",
     "node_modules/@noble/hashes": "2.2.0",
