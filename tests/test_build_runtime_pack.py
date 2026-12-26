@@ -172,6 +172,32 @@ class RuntimePackBuilderTest(unittest.TestCase):
         with self.assertRaisesRegex(PackBuildError, "需要人工确认.*unreviewed"):
             validate_policy_lock_inventory(lock, policy)
 
+    def test_module_references_ignore_storage_keys_and_examples(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "redis-util.js").write_text('''
+                const keys = makeKeyApi('redis', REDIS_SNAPSHOT_KEY_SET);
+                const example = "require('redis')";
+                // import 'redis';
+                /* export * from 'redis'; */
+                const key = 'redis/cache';
+            ''')
+            (root / "worker.js").write_text('''
+                import 'redis/init';
+                import { createClient }
+                    from 'redis';
+                export * from "redis/export";
+                await import(/* optional */ `redis/dynamic`);
+                require('redis/client');
+                require.resolve('redis/path');
+                import 'redis-extra';
+            ''')
+            self.assertEqual(
+                {"worker.js": {"redis", "redis/init", "redis/export", "redis/dynamic",
+                               "redis/client", "redis/path"}},
+                collect_core_package_reference_locations(root, "redis"),
+            )
+
     def test_core_import_policy_requires_manual_confirmation_for_new_entrypoint(self):
         policy = self.minimal_android_policy()
         with tempfile.TemporaryDirectory() as tmp:

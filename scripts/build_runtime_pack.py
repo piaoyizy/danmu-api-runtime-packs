@@ -190,7 +190,13 @@ def collect_core_package_reference_locations(
     core_dir: Path,
     package_name: str,
 ) -> dict[str, set[str]]:
-    quoted_reference = re.compile(
+    # Skip comments and unrelated string literals before matching module references.
+    comment = r"//[^\r\n]*|/\*[\s\S]*?\*/"
+    gap = rf"(?:\s|{comment})*"
+    module_reference = re.compile(
+        rf"{comment}|"
+        r"""'(?:\\[\s\S]|[^'\\\r\n])*'|"(?:\\[\s\S]|[^"\\\r\n])*"|`(?:\\[\s\S]|[^`\\])*`|"""
+        rf"\b(?:from|import|(?:import|require|require\.resolve|import\.meta\.resolve){gap}\(){gap}"
         rf"(?P<quote>['\"`])(?P<specifier>{re.escape(package_name)}(?:/[^'\"`\s]*)?)(?P=quote)"
     )
     references: dict[str, set[str]] = {}
@@ -208,7 +214,8 @@ def collect_core_package_reference_locations(
         except OSError as exc:
             raise PackBuildError(f"无法读取核心源码：{source}") from exc
         specifiers = {
-            match.group("specifier") for match in quoted_reference.finditer(content)
+            match.group("specifier") for match in module_reference.finditer(content)
+            if match.group("specifier") is not None
         }
         if specifiers:
             references[source.relative_to(core_dir).as_posix()] = specifiers
