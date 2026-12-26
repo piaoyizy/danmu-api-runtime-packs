@@ -79,6 +79,7 @@
       "reason": "Only build tooling and the standalone compatibility shim use esbuild; Android imports the ESM worker directly",
       "allowedReferences": [
         "build-forward-widget.js",
+        "build-loon-plugin.js",
         "danmu_api/esm-shim.cjs"
       ]
     },
